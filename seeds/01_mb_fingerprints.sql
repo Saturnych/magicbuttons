@@ -1,13 +1,9 @@
--- mb_fingerprints
+-- mb_fingerprints — bootstrap (idempotent)
+-- Creates table, constraints, index, grants and RLS.
 
--- Disable RLS
-ALTER TABLE IF EXISTS public.mb_fingerprints disable row level security;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- Drop table
-DROP TABLE IF EXISTS public.mb_fingerprints;
-
--- Create table mb_fingerprints
-CREATE TABLE public.mb_fingerprints (
+CREATE TABLE IF NOT EXISTS public.mb_fingerprints (
   id BIGSERIAL NOT NULL,
   uid uuid NOT NULL DEFAULT gen_random_uuid(),
   fingerprint TEXT NOT NULL,
@@ -23,13 +19,19 @@ CREATE TABLE public.mb_fingerprints (
   )
 );
 
-CREATE INDEX mb_fingerprints_fp_idx ON public.mb_fingerprints (fingerprint);
+CREATE INDEX IF NOT EXISTS mb_fingerprints_fp_idx
+  ON public.mb_fingerprints (fingerprint);
+
+CREATE INDEX IF NOT EXISTS mb_fingerprints_deleted_at_idx
+  ON public.mb_fingerprints (deleted_at)
+  WHERE deleted_at IS NULL;
 
 -- Access: server uses service_role (bypasses RLS). Deny Data API for anon/authenticated.
 REVOKE ALL ON TABLE public.mb_fingerprints FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.mb_fingerprints TO postgres, service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.mb_fingerprints_id_seq TO postgres, service_role;
 
-ALTER TABLE public.mb_fingerprints enable row level security;
+ALTER TABLE public.mb_fingerprints ENABLE ROW LEVEL SECURITY;
+
 -- No policies for anon/authenticated => denied via PostgREST.
 -- service_role bypasses RLS.

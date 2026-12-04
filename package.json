@@ -25,11 +25,15 @@
 		"build": "vite build",
 		"preview": "vite preview --port 3311 --host",
 		"prepare": "svelte-kit sync || echo ''",
+		"postinstall": "node scripts/patch-sveltekit-sse.mjs",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"format": "prettier --write .",
 		"lint": "prettier --check .",
-		"test": "playwright test"
+		"test": "vitest run",
+		"test:unit": "vitest run",
+		"test:unit:watch": "vitest",
+		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
 		"@iconify/svelte": "^5.2.4",
@@ -48,6 +52,7 @@
 		"tailwindcss": "^4.3.5",
 		"typescript": "^6.0.3",
 		"vite": "^8.4.1",
+		"vitest": "^5.1.2",
 		"vite-plugin-cross-origin-isolation": "^0.1.6",
 		"vite-plugin-devtools-json": "^1.1.2",
 		"vite-plugin-mkcert": "^2.1.0"

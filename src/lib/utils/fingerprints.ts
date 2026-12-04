@@ -1,5 +1,8 @@
 import { supabaseAdminClient } from '$lib/utils/supabase';
+import { isValidFingerprint } from '$lib/utils/fingerprint-id';
 import ENV from '$lib/vars/private';
+
+export { isValidFingerprint } from '$lib/utils/fingerprint-id';
 
 const { DEBUG } = ENV;
 
@@ -10,12 +13,6 @@ export type FingerprintRow = {
 };
 
 const fingerprintSelect = 'id, uid, fingerprint';
-
-/** Matches DB CHECK + blocks empty / oversized / injection-prone tokens. */
-const FINGERPRINT_RE = /^[A-Za-z0-9_-]{8,256}$/;
-
-export const isValidFingerprint = (fingerprint: unknown): fingerprint is string =>
-	typeof fingerprint === 'string' && FINGERPRINT_RE.test(fingerprint);
 
 const redact = (fingerprint: string): string =>
 	fingerprint.length <= 8 ? '********' : `${fingerprint.slice(0, 4)}…${fingerprint.slice(-4)}`;

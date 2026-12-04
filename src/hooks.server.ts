@@ -1,29 +1,16 @@
 import type { Handle } from '@sveltejs/kit';
 import { error } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
-import { DEV } from 'esm-env';
 import type { BrowserTheme } from '$lib/types';
 
+// CSP is owned by kit.csp (nonces/hashes). Do not set Content-Security-Policy here —
+// a manual header would overwrite Kit's nonce-based policy.
 const SECURITY_HEADERS: Record<string, string> = {
 	'X-Content-Type-Options': 'nosniff',
 	'X-Frame-Options': 'DENY',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
 	'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-	'Cross-Origin-Opener-Policy': 'same-origin',
-	// Scripts only from this origin (bundled FingerprintJS). Iconify + Supabase for data.
-	'Content-Security-Policy': [
-		"default-src 'self'",
-		"script-src 'self'",
-		"style-src 'self' 'unsafe-inline'",
-		"img-src 'self' data:",
-		"font-src 'self' data:",
-		`connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.iconify.design${
-			DEV ? ' ws: wss: http://localhost:* https://localhost:*' : ''
-		}`,
-		"frame-ancestors 'none'",
-		"base-uri 'self'",
-		"form-action 'self'"
-	].join('; ')
+	'Cross-Origin-Opener-Policy': 'same-origin'
 };
 
 export const addHeaders: Handle = async ({ event, resolve }) => {
