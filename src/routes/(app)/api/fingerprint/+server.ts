@@ -33,11 +33,11 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 		});
 
 		const devisionNum = Number(DEVISION_NUM);
-		// returnJson wraps as { data: { id, fingerprint, name }, ... }
+		// `id` in the payload is the visitor ordinal (n), not BIGSERIAL pk
 		return returnJson({
-			id: row.id,
+			id: row.n,
 			fingerprint: row.fingerprint,
-			name: isDivisible(row.id, devisionNum) ? EVENT_NAME : ''
+			name: isDivisible(row.n, devisionNum) ? EVENT_NAME : ''
 		});
 	} catch (err) {
 		console.error('POST /api/fingerprint:', err);

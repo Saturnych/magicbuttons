@@ -12,11 +12,11 @@ export const load = async ({ cookies }) => {
 		if (isValidFingerprint(uid)) {
 			// Persist on first visit with cookie — don't wait for SSE
 			const row = await getOrCreateFingerprint(uid);
-			if (DEBUG) console.log('page.server fingerprint id:', row?.id ?? null);
+			if (DEBUG) console.log('page.server fingerprint:', { id: row?.id, n: row?.n });
 			if (row) {
-				popEvent.id = String(row.id);
+				popEvent.id = String(row.n);
 				popEvent.authToken = uid;
-				if (isDivisible(row.id, devisionNum)) {
+				if (isDivisible(row.n, devisionNum)) {
 					popEvent.name = EVENT_NAME;
 				}
 			}

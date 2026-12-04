@@ -48,9 +48,9 @@ export const POST: RequestHandler = (event) => {
 					};
 				}
 
-				eventData.id = row.id;
+				eventData.id = row.n;
 				eventData.authToken = authToken;
-				if (isDivisible(row.id, devisionNum)) {
+				if (isDivisible(row.n, devisionNum)) {
 					eventData.name = EVENT_NAME;
 				}
 
