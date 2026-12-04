@@ -5,7 +5,7 @@ export const returnJson = (
 	status: number = 200,
 	message: string = 'OK',
 	success: boolean = true
-): Response => json({ data, message, status, success });
+): Response => json({ data, message, status, success }, { status });
 
 export const delay = (cb, ms: number = 0) => setTimeout(() => cb(), ms);
 

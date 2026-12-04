@@ -1,0 +1,46 @@
+import type { RequestHandler } from '@sveltejs/kit';
+import { getOrCreateFingerprint, isValidFingerprint } from '$lib/utils/fingerprints';
+import { isDivisible, returnJson } from '$lib/utils';
+import { COOKIE_MAX_AGE_SEC } from '$lib/utils/cookie';
+import { EVENT_NAME } from '$lib/vars/public';
+import ENV from '$lib/vars/private';
+
+const { DEVISION_NUM = 10 } = ENV;
+
+export const POST: RequestHandler = async ({ request, cookies }) => {
+	try {
+		const body = await request.json().catch(() => ({}));
+		const fingerprint =
+			(typeof body?.fingerprint === 'string' && body.fingerprint) ||
+			cookies.get('uid') ||
+			'';
+
+		if (!isValidFingerprint(fingerprint)) {
+			return returnJson({ error: true }, 400, 'Invalid fingerprint', false);
+		}
+
+		const row = await getOrCreateFingerprint(fingerprint);
+		if (!row) {
+			return returnJson({ error: true }, 500, 'Failed to persist fingerprint', false);
+		}
+
+		cookies.set('uid', fingerprint, {
+			path: '/',
+			httpOnly: false,
+			secure: true,
+			sameSite: 'lax',
+			maxAge: COOKIE_MAX_AGE_SEC
+		});
+
+		const devisionNum = Number(DEVISION_NUM);
+		// returnJson wraps as { data: { id, fingerprint, name }, ... }
+		return returnJson({
+			id: row.id,
+			fingerprint: row.fingerprint,
+			name: isDivisible(row.id, devisionNum) ? EVENT_NAME : ''
+		});
+	} catch (err) {
+		console.error('POST /api/fingerprint:', err);
+		return returnJson({ error: true }, 500, err?.message || 'Server Error', false);
+	}
+};

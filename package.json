@@ -21,6 +21,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev --port 3300 --host",
+		"dev:pass": "vite dev --port 3300 --host --bypass-lock",
 		"start": "vite dev --host",
 		"build": "vite build",
 		"preview": "vite preview --port 3311 --host",

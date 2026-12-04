@@ -84,10 +84,10 @@ export const POST: RequestHandler = (event) => {
 		);
 	} catch (e) {
 		console.error(e);
-		return returnJson({ error: true }, 500, e?.message || 'Server Error');
+		return returnJson({ error: true }, 500, e?.message || 'Server Error', false);
 	}
 };
 
 export const GET: RequestHandler = async () => {
-	return returnJson({ error: true }, 405, 'Method Not Allowed');
+	return returnJson({ error: true }, 405, 'Method Not Allowed', false);
 };

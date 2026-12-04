@@ -1,10 +1,8 @@
 import { browser } from '$app/environment';
 import { parseJson } from '$lib/utils';
 import { useSharedStore, writableStore } from '$lib/utils/store';
-import { deleteCookie, setCookie } from '$lib/utils/cookie';
-import type { BrowserTheme } from '$lib/types';
-
-const COOKIE_TTL_MINS = 10000;
+import { COOKIE_TTL_MINUTES, deleteCookie, getCookie, setCookie } from '$lib/utils/cookie';
+import type { BrowserTheme, VisitorInfo } from '$lib/types';
 
 const useAlertId = () =>
 	useSharedStore<object, string>('alertId', writableStore<string>, () =>
@@ -27,7 +25,7 @@ browserTheme.subscribe((value) => {
 	if (browser) {
 		if (localStorage) localStorage.setItem('browserTheme', !!value ? value : '');
 		if (!!value) {
-			setCookie('browserTheme', value, COOKIE_TTL_MINS);
+			setCookie('browserTheme', value, COOKIE_TTL_MINUTES);
 		} else {
 			deleteCookie('browserTheme');
 		}
@@ -36,20 +34,21 @@ browserTheme.subscribe((value) => {
 });
 
 const useUid = () =>
-	useSharedStore<object, string>('uid', writableStore<string>, () =>
-		browser && localStorage ? localStorage.getItem('uid') || '' : ''
-	);
+	useSharedStore<object, string>('uid', writableStore<string>, () => {
+		if (!browser) return '';
+		const fromLs = localStorage?.getItem('uid') || '';
+		if (fromLs) return fromLs;
+		return getCookie('uid') || '';
+	});
 
 export const uid = useUid();
 uid.subscribe((value) => {
-	if (browser) {
-		if (localStorage) localStorage.setItem('uid', !!value ? value : '');
-		if (!!value) {
-			setCookie('uid', value, COOKIE_TTL_MINS);
-		} else {
-			deleteCookie('uid');
-		}
+	if (!browser) return value;
+	if (localStorage) localStorage.setItem('uid', value || '');
+	if (value) {
+		setCookie('uid', value, COOKIE_TTL_MINUTES);
 	}
+	// Do not deleteCookie on empty — subscribe fires '' before fingerprint is ready
 	return value;
 });
 
@@ -77,4 +76,11 @@ logs.subscribe((value) => {
 			JSON.stringify(Array.isArray(value) && value?.length > 0 ? value : [])
 		);
 	return value;
+});
+
+/** Server-assigned visitor row (id / show-button flag), filled after /api/fingerprint. */
+export const visitor = writableStore<VisitorInfo>({
+	id: '',
+	fingerprint: '',
+	name: ''
 });

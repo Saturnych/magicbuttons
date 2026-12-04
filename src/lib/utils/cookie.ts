@@ -1,5 +1,9 @@
 import { browser } from '$app/environment';
 
+/** Shared cookie lifetime: 10_000 minutes ≈ 6.9 days (not hours). */
+export const COOKIE_TTL_MINUTES = 10_000;
+export const COOKIE_MAX_AGE_SEC = COOKIE_TTL_MINUTES * 60;
+
 // GET COOKIE
 export const getCookie = (name: string): string => {
 	if (browser) {
@@ -27,19 +31,20 @@ export const getCookie = (name: string): string => {
 export const setCookie = (
 	name: string,
 	value: string,
-	exphours: number = 24,
+	expMinutes: number = COOKIE_TTL_MINUTES,
 	secure: boolean = true,
 	path: string = '/',
 	sameSite: 'Strict' | 'Lax' | 'None' = 'Lax'
 ): void => {
 	if (browser) {
 		const d: Date = new Date();
-		d.setTime(d.getTime() + exphours * 60 * 60 * 1000);
+		d.setTime(d.getTime() + expMinutes * 60 * 1000);
 		const parts = [
 			`${name}=${encodeURIComponent(value)}`,
 			`expires=${d.toUTCString()}`,
 			`path=${path}`,
-			`SameSite=${sameSite}`
+			`SameSite=${sameSite}`,
+			`Max-Age=${Math.floor(expMinutes * 60)}`
 		];
 		if (secure || sameSite === 'None') parts.push('Secure');
 		document.cookie = parts.join(';');

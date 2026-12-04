@@ -4,3 +4,9 @@ export type SharedStore = {
 };
 
 export type BrowserTheme = 'light' | 'dark' | 'system' | null;
+
+export type VisitorInfo = {
+	id: string;
+	fingerprint: string;
+	name: string;
+};

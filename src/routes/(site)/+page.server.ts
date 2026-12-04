@@ -1,5 +1,5 @@
 import { isDivisible } from '$lib/utils';
-import { findFingerprint, isValidFingerprint } from '$lib/utils/fingerprints';
+import { getOrCreateFingerprint, isValidFingerprint } from '$lib/utils/fingerprints';
 import { EVENT_NAME } from '$lib/vars/public';
 import ENV from '$lib/vars/private';
 const { DEBUG, DEVISION_NUM = 10 } = ENV;
@@ -10,12 +10,15 @@ export const load = async ({ cookies }) => {
 	try {
 		const uid = cookies.get('uid') ?? '';
 		if (isValidFingerprint(uid)) {
-			const row = await findFingerprint(uid);
+			// Persist on first visit with cookie — don't wait for SSE
+			const row = await getOrCreateFingerprint(uid);
 			if (DEBUG) console.log('page.server fingerprint id:', row?.id ?? null);
-			if (row && isDivisible(row.id, devisionNum)) {
+			if (row) {
 				popEvent.id = String(row.id);
 				popEvent.authToken = uid;
-				popEvent.name = EVENT_NAME;
+				if (isDivisible(row.id, devisionNum)) {
+					popEvent.name = EVENT_NAME;
+				}
 			}
 		}
 	} catch (err) {

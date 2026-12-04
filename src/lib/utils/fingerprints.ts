@@ -17,6 +17,11 @@ const fingerprintSelect = 'id, uid, fingerprint';
 const redact = (fingerprint: string): string =>
 	fingerprint.length <= 8 ? '********' : `${fingerprint.slice(0, 4)}…${fingerprint.slice(-4)}`;
 
+const toRow = (data: { id: number | string; uid: string; fingerprint: string }): FingerprintRow => ({
+	...data,
+	id: Number(data.id)
+});
+
 /**
  * Look up an active fingerprint row. Returns null if missing or invalid.
  */
@@ -37,12 +42,12 @@ export const findFingerprint = async (
 		console.error('findFingerprint error:', error);
 		return null;
 	}
-	return data ? { ...data, id: Number(data.id) } : null;
+	return data ? toRow(data) : null;
 };
 
 /**
  * Get existing fingerprint or insert one.
- * Relies on UNIQUE(fingerprint); concurrent inserts resolve via re-select.
+ * Insert + unique-violation retry (more reliable than upsert+ignoreDuplicates).
  */
 export const getOrCreateFingerprint = async (
 	fingerprint: string
@@ -54,30 +59,29 @@ export const getOrCreateFingerprint = async (
 
 	const { data, error } = await supabaseAdminClient
 		.from('mb_fingerprints')
-		.upsert(
-			{ fingerprint },
-			{
-				onConflict: 'fingerprint',
-				ignoreDuplicates: true
-			}
-		)
+		.insert({ fingerprint })
 		.select(fingerprintSelect)
 		.maybeSingle();
 
 	if (DEBUG)
-		console.log('getOrCreateFingerprint upsert:', {
+		console.log('getOrCreateFingerprint insert:', {
 			fingerprint: redact(fingerprint),
 			data,
 			error
 		});
 
-	if (error) {
-		// Unique race or other insert conflict — fall through to re-select
-		console.error('getOrCreateFingerprint upsert error:', error);
+	if (data) return toRow(data);
+
+	// Unique race: another request inserted the same fingerprint
+	if (error?.code === '23505') {
+		return findFingerprint(fingerprint);
 	}
 
-	if (data) return { ...data, id: Number(data.id) };
+	if (error) {
+		console.error('getOrCreateFingerprint insert error:', error);
+		// Last chance re-read (e.g. replica lag / partial success)
+		return findFingerprint(fingerprint);
+	}
 
-	// ignoreDuplicates: conflict returns no row; re-read the winner
-	return findFingerprint(fingerprint);
+	return null;
 };
