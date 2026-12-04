@@ -1,11 +1,16 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { produce } from 'sveltekit-sse';
-import { clients } from '$lib/clients';
-import { isDivisible, returnJson } from '$lib/utils';
-import { getOrCreateFingerprint, isValidFingerprint } from '$lib/utils/fingerprints';
-import { EVENT_NAME } from '$lib/vars/public';
-import ENV from '$lib/vars/private';
+import { clients } from '#lib/clients.js';
+import { produce } from '#lib/sse/index.js';
+import { isDivisible, returnJson } from '#lib/utils/index.js';
+import { getOrCreateFingerprint, isValidFingerprint } from '#lib/utils/fingerprints.js';
+import { EVENT_NAME } from '#lib/vars/public.js';
+import ENV from '#lib/vars/private.js';
 const { DEBUG, DEVISION_NUM = 10 } = ENV;
+
+/** Long-lived SSE on Vercel Fluid Compute */
+export const config = {
+	maxDuration: 300
+};
 
 const getAuthToken = (request: Request): string =>
 	(request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();

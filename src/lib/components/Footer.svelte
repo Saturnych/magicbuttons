@@ -1,10 +1,10 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import { browser } from '$app/environment';
-	import { browserTheme, uid } from '$lib/stores';
-	import { getCookie } from '$lib/utils/cookie';
-	import type { BrowserTheme } from '$lib/types';
-	import { DEBUG } from '$lib/vars/public';
+	import { browser } from '$app/env';
+	import { browserTheme, uid } from '#lib/stores.js';
+	import { getCookie } from '#lib/utils/cookie.js';
+	import type { BrowserTheme } from '#lib/types.js';
+	import { DEBUG } from '#lib/vars/public.js';
 
 	const title = __TITLE__;
 	const repository = __REPO__;

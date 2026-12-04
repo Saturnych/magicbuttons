@@ -1,7 +1,6 @@
-import type { Handle } from '@sveltejs/kit';
 import { error } from '@sveltejs/kit';
-import { sequence } from '@sveltejs/kit/hooks';
-import type { BrowserTheme } from '$lib/types';
+import { sequence, type Handle } from '@sveltejs/kit/hooks';
+import type { BrowserTheme } from '#lib/types.js';
 
 // CSP is owned by kit.csp (nonces/hashes). Do not set Content-Security-Policy here —
 // a manual header would overwrite Kit's nonce-based policy.

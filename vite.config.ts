@@ -1,28 +1,54 @@
+import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import mkcert from 'vite-plugin-mkcert';
 import crossOriginIsolation from 'vite-plugin-cross-origin-isolation';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import pkg from './package.json' with { type: 'json' };
 
-//const dev = process.argv.includes('dev');
+const isDev = process.env.NODE_ENV !== 'production';
 
 export default defineConfig({
 	plugins: [
-		sveltekit(),
+		sveltekit({
+			preprocess: vitePreprocess(),
+			adapter: adapter({
+				runtime: 'nodejs24.x',
+				memory: 1024
+			}),
+			csrf: { trustedOrigins: [] },
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': isDev ? ['self', 'unsafe-eval', 'blob:'] : ['self'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'font-src': ['self', 'data:'],
+					'connect-src': [
+						'self',
+						'https://*.supabase.co',
+						'wss://*.supabase.co',
+						'https://api.iconify.design',
+						...(isDev ? ['ws:', 'wss:', 'http://localhost:*', 'https://localhost:*'] : [])
+					],
+					'frame-ancestors': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self']
+				}
+			},
+		}),
 		tailwindcss(),
 		mkcert(),
 		crossOriginIsolation(),
-		devtoolsJson() // devtoolsJson({ uuid: '6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b' }),
+		devtoolsJson()
 	],
 	server: {
-		// HTTPS is provided by vite-plugin-mkcert
 		proxy: {}
 	},
-	optimizeDeps: {
-		//exclude: ['@sqlite.org/sqlite-wasm']
-	},
+	optimizeDeps: {},
 	define: {
 		__NAME__: `"${pkg.name}"`,
 		__TITLE__: `"${pkg.title}"`,

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
-	import { sleep } from '$lib/utils';
-	import { alertId } from '$lib/stores';
+	import { sleep } from '#lib/utils/index.js';
+	import { alertId } from '#lib/stores.js';
 
 	let { alertMessage = $bindable() } = $props();
 

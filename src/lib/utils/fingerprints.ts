@@ -1,8 +1,8 @@
-import { supabaseAdminClient } from '$lib/utils/supabase';
-import { isValidFingerprint } from '$lib/utils/fingerprint-id';
-import ENV from '$lib/vars/private';
+import { supabaseAdminClient } from '#lib/utils/supabase.js';
+import { isValidFingerprint } from '#lib/utils/fingerprint-id.js';
+import ENV from '#lib/vars/private.js';
 
-export { isValidFingerprint } from '$lib/utils/fingerprint-id';
+export { isValidFingerprint } from '#lib/utils/fingerprint-id.js';
 
 const { DEBUG } = ENV;
 

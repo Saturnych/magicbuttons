@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
 	import Fingerprint2 from 'fingerprintjs2';
-	import { fp2, uid, visitor } from '$lib/stores';
-	import { delay, hashWithTextEncoder, parseFingerprint2, parseJson } from '$lib/utils';
-	import { isValidFingerprint } from '$lib/utils/fingerprint-id';
-	import { DEBUG } from '$lib/vars/public';
-	import type { VisitorInfo } from '$lib/types';
-	import Head from '$lib/components/Head.svelte';
-	import Footer from '$lib/components/Footer.svelte';
+	import { fp2, uid, visitor } from '#lib/stores.js';
+	import { delay, hashWithTextEncoder, parseFingerprint2, parseJson } from '#lib/utils/index.js';
+	import { isValidFingerprint } from '#lib/utils/fingerprint-id.js';
+	import { DEBUG } from '#lib/vars/public.js';
+	import type { VisitorInfo } from '#lib/types.js';
+	import Head from '#lib/components/Head.svelte';
+	import Footer from '#lib/components/Footer.svelte';
 	import '../app.css';
 
 	let { children } = $props();

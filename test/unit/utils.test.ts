@@ -8,8 +8,8 @@ import {
 	parseFingerprint2,
 	parseJson,
 	toFiniteNumber
-} from '$lib/utils';
-import { isValidFingerprint } from '$lib/utils/fingerprint-id';
+} from '#lib/utils/index.js';
+import { isValidFingerprint } from '#lib/utils/fingerprint-id.js';
 
 describe('isNumeric', () => {
 	it('accepts finite numbers and numeric strings', () => {

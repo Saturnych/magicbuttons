@@ -1,7 +1,7 @@
-import { isDivisible } from '$lib/utils';
-import { getOrCreateFingerprint, isValidFingerprint } from '$lib/utils/fingerprints';
-import { EVENT_NAME } from '$lib/vars/public';
-import ENV from '$lib/vars/private';
+import { isDivisible } from '#lib/utils/index.js';
+import { getOrCreateFingerprint, isValidFingerprint } from '#lib/utils/fingerprints.js';
+import { EVENT_NAME } from '#lib/vars/public.js';
+import ENV from '#lib/vars/private.js';
 const { DEBUG, DEVISION_NUM = 10 } = ENV;
 
 export const load = async ({ cookies }) => {

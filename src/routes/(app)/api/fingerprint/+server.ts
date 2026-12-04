@@ -1,9 +1,9 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { getOrCreateFingerprint, isValidFingerprint } from '$lib/utils/fingerprints';
-import { isDivisible, returnJson } from '$lib/utils';
-import { COOKIE_MAX_AGE_SEC } from '$lib/utils/cookie';
-import { EVENT_NAME } from '$lib/vars/public';
-import ENV from '$lib/vars/private';
+import { getOrCreateFingerprint, isValidFingerprint } from '#lib/utils/fingerprints.js';
+import { isDivisible, returnJson } from '#lib/utils/index.js';
+import { COOKIE_MAX_AGE_SEC } from '#lib/utils/cookie.js';
+import { EVENT_NAME } from '#lib/vars/public.js';
+import ENV from '#lib/vars/private.js';
 
 const { DEVISION_NUM = 10 } = ENV;
 

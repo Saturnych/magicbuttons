@@ -1,14 +1,14 @@
 <script lang="ts">
 	import Icon from '@iconify/svelte';
-	import { source } from 'sveltekit-sse';
 	import { page } from '$app/state';
-	import { alertId, logs, uid, visitor } from '$lib/stores';
-	import { isValidUrl, parseJson } from '$lib/utils';
-	import { isValidFingerprint } from '$lib/utils/fingerprint-id';
-	import { DEBUG, EVENTS_URI, EVENT_NAME } from '$lib/vars/public';
+	import { alertId, logs, uid, visitor } from '#lib/stores.js';
+	import { source } from '#lib/sse/index.js';
+	import { isValidUrl, parseJson } from '#lib/utils/index.js';
+	import { isValidFingerprint } from '#lib/utils/fingerprint-id.js';
+	import { DEBUG, EVENTS_URI, EVENT_NAME } from '#lib/vars/public.js';
 
-	import Header from '$lib/components/Header.svelte';
-	import Alert from '$lib/components/Alert.svelte';
+	import Header from '#lib/components/Header.svelte';
+	import Alert from '#lib/components/Alert.svelte';
 
 	const repository = __REPO__;
 	const eventText = EVENT_NAME;
@@ -17,21 +17,20 @@
 
 	let alertMessage = $state('');
 	let buttonLink = $state('');
-	let fpId = $state(popEvent?.id ? String(popEvent.id) : '');
+let fpId = $state(popEvent?.id ? String(popEvent.id) : '');
 	let sseToken = $state('');
 	let sseMessage = $state('');
-	let authToken = $state(uid.get() || '');
+let authToken = $state(uid.get() || '');
 
 	type SseEvent = { id?: string | number; authToken?: string; name?: string };
 
 	const applyShowButton = (name?: string) => {
-		if (name === eventText) {
+		// Require non-empty EVENT_NAME — avoids '' === '' when env is unset
+		if (name && eventText && name === eventText) {
 			buttonLink = repository;
 			alertId.update('success');
 		}
 	};
-
-	if (popEvent?.name === eventText) applyShowButton(popEvent.name);
 
 	const applyEvent = (value: string) => {
 		const parsed = parseJson<SseEvent>(value);
@@ -41,18 +40,25 @@
 		if (DEBUG) console.log('event.subscribe:', parsed);
 	};
 
+	// SSR / load data — keep in sync when popEvent arrives
+	$effect(() => {
+		if (popEvent?.id) fpId = String(popEvent.id);
+		if (popEvent?.authToken && isValidFingerprint(popEvent.authToken)) {
+			authToken = popEvent.authToken;
+		}
+		if (popEvent?.name === eventText) applyShowButton(popEvent.name);
+	});
+
 	$effect(() => {
 		const unsubUid = uid.subscribe((value) => {
-			authToken = value || '';
+			if (value) authToken = value;
 		});
 		const unsubVisitor = visitor.subscribe((value) => {
-			if (value?.id) {
-				fpId = value.id;
-				if (value.fingerprint && authToken !== value.fingerprint) {
-					authToken = value.fingerprint;
-				}
-				applyShowButton(value.name);
+			if (value?.id) fpId = value.id;
+			if (value?.fingerprint && isValidFingerprint(value.fingerprint)) {
+				authToken = value.fingerprint;
 			}
+			if (value?.name) applyShowButton(value.name);
 		});
 		return () => {
 			unsubUid();
@@ -62,13 +68,12 @@
 
 	$effect(() => {
 		if (!EVENTS_URI || !isValidFingerprint(authToken)) {
-			if (DEBUG) console.log('SSE wait: authToken not ready', { authToken });
+			if (DEBUG) console.log('SSE wait:', { EVENTS_URI, authToken: authToken ? 'set' : '' });
 			return;
 		}
 
 		if (DEBUG) console.log('SSE connect:', authToken.slice(0, 4) + '…');
 
-		// headers must be top-level (not nested under `options`) for sveltekit-sse
 		const connection = source(EVENTS_URI, {
 			cache: false,
 			headers: {
@@ -77,6 +82,9 @@
 			onclose({ connect }) {
 				if (DEBUG) console.log('SSE reconnecting...');
 				connect();
+			},
+			onerror({ error }) {
+				if (DEBUG) console.log('SSE error:', error);
 			}
 		});
 
@@ -88,7 +96,7 @@
 				sseMessage = value;
 			}),
 			connection.select('token').subscribe((value) => {
-				sseToken = value;
+				if (value) sseToken = value;
 			}),
 			connection.select('event').subscribe((value) => {
 				if (value) applyEvent(value);

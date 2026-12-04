@@ -1,8 +1,8 @@
-import { browser } from '$app/environment';
-import { parseJson } from '$lib/utils';
-import { useSharedStore, writableStore } from '$lib/utils/store';
-import { COOKIE_TTL_MINUTES, deleteCookie, getCookie, setCookie } from '$lib/utils/cookie';
-import type { BrowserTheme, VisitorInfo } from '$lib/types';
+import { browser } from '$app/env';
+import { parseJson } from '#lib/utils/index.js';
+import { useSharedStore, writableStore } from '#lib/utils/store.js';
+import { COOKIE_TTL_MINUTES, deleteCookie, getCookie, setCookie } from '#lib/utils/cookie.js';
+import type { BrowserTheme, VisitorInfo } from '#lib/types.js';
 
 const useAlertId = () =>
 	useSharedStore<object, string>('alertId', writableStore<string>, () =>

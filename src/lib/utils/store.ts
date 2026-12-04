@@ -1,5 +1,5 @@
 import { get, readable, writable } from 'svelte/store';
-import type { SharedStore } from '$lib/types';
+import type { SharedStore } from '#lib/types.js';
 
 export const stores: Record<string, SharedStore>[] = [];
 

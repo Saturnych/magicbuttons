@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 /** Shared cookie lifetime: 10_000 minutes ≈ 6.9 days (not hours). */
 export const COOKIE_TTL_MINUTES = 10_000;
