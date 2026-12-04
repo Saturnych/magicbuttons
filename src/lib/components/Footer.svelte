@@ -1,10 +1,9 @@
 <script lang="ts">
-	import Icon, { listIcons } from '@iconify/svelte';
+	import Icon from '@iconify/svelte';
 	import { browser } from '$app/environment';
 	import { browserTheme, uid } from '$lib/stores';
 	import { getCookie } from '$lib/utils/cookie';
 	import type { BrowserTheme } from '$lib/types';
-	//import Home from '$lib/components/Home.svelte';
 	import { DEBUG } from '$lib/vars/public';
 
 	const title = __TITLE__;

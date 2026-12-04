@@ -17,14 +17,8 @@ export default defineConfig({
 		devtoolsJson() // devtoolsJson({ uuid: '6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b' }),
 	],
 	server: {
-		https: true,
+		// HTTPS is provided by vite-plugin-mkcert
 		proxy: {}
-		/*
-		headers: {
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'require-corp',
-    },
-		*/
 	},
 	optimizeDeps: {
 		//exclude: ['@sqlite.org/sqlite-wasm']

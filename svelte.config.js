@@ -6,10 +6,12 @@ const config = {
 	preprocess: vitePreprocess(),
 	kit: {
 		adapter: adapter({
-			//runtime: 'edge',
+			// Node 24 host builds need an explicit runtime on adapter-vercel@5
+			runtime: 'nodejs22.x',
 			memory: 1024
 		}),
-		csrf: { checkOrigin: false },
+		// csrf.checkOrigin is deprecated; trustedOrigins: true mirrors previous allow-all
+		csrf: { trustedOrigins: ['*'] },
 		experimental: {
 			remoteFunctions: true
 		}

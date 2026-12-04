@@ -1,10 +1,9 @@
 <script lang="ts">
-	import Icon, { listIcons } from '@iconify/svelte';
+	import Icon from '@iconify/svelte';
 	import { source } from 'sveltekit-sse';
 	import { page } from '$app/state';
-	import { browser } from '$app/environment';
 	import { alertId, logs, uid } from '$lib/stores';
-	import { delay, isValidUrl, parseJson } from '$lib/utils';
+	import { isValidUrl, parseJson } from '$lib/utils';
 	import { DEBUG, EVENTS_URI, EVENT_NAME } from '$lib/vars/public';
 
 	import Header from '$lib/components/Header.svelte';

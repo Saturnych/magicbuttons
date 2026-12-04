@@ -1,23 +1,19 @@
 import { isDivisible } from '$lib/utils';
-import { supabaseAdminClient } from '$lib/utils/supabase.ts';
+import { findFingerprint, isValidFingerprint } from '$lib/utils/fingerprints';
 import { EVENT_NAME } from '$lib/vars/public';
 import ENV from '$lib/vars/private';
 const { DEBUG, DEVISION_NUM = 10 } = ENV;
 
-export const load = async ({ cookies, setHeaders }) => {
+export const load = async ({ cookies }) => {
 	const devisionNum: number = Number(DEVISION_NUM);
 	const popEvent: Record<string, string> = { id: '', authToken: '', name: '' };
 	try {
-		const uid: string = cookies.get('uid');
-		if (!!uid) {
-			const { data, error } = await supabaseAdminClient
-				.from('mb_fingerprints')
-				.select()
-				.eq('fingerprint', uid)
-				.limit(1);
-			if (DEBUG) console.log('page.server fingerprint:', { data, error });
-			if (data?.length > 0 && isDivisible(data[0].id, devisionNum)) {
-				popEvent.id = String(data[0].id);
+		const uid = cookies.get('uid') ?? '';
+		if (isValidFingerprint(uid)) {
+			const row = await findFingerprint(uid);
+			if (DEBUG) console.log('page.server fingerprint id:', row?.id ?? null);
+			if (row && isDivisible(row.id, devisionNum)) {
+				popEvent.id = String(row.id);
 				popEvent.authToken = uid;
 				popEvent.name = EVENT_NAME;
 			}
@@ -25,9 +21,5 @@ export const load = async ({ cookies, setHeaders }) => {
 	} catch (err) {
 		console.error(err);
 	}
-	setHeaders({
-		'Cross-Origin-Opener-Policy': 'same-origin',
-		'Cross-Origin-Embedder-Policy': 'require-corp'
-	});
 	return { devisionNum, popEvent };
 };

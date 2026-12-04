@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
+	import Fingerprint2 from 'fingerprintjs2';
 	import { alertId, browserTheme, fp2, uid } from '$lib/stores';
-	import { getStore, setStore } from '$lib/utils/context';
+	import { setStore } from '$lib/utils/context';
 	import { delay, hashWithTextEncoder, parseFingerprint2 } from '$lib/utils';
 	import { DEBUG } from '$lib/vars/public';
-	import type { BrowserTheme } from '$lib/types';
 	import Head from '$lib/components/Head.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import '../app.css';
@@ -12,27 +12,24 @@
 	let { children } = $props();
 
 	let showLoader: boolean = $state(true);
-	let darkMode: boolean = $derived(browserTheme.get() === 'dark');
 
-	$effect(async () => {
+	$effect(() => {
 		setStore<string>('alertId', alertId.get());
 		setStore<string>('browserTheme', browserTheme.get());
 		setStore<string>('uid', uid.get());
 		setStore<string>('fp2', fp2.get());
 
 		const getFingerprint2 = () => {
-			if (window.Fingerprint2 && 'get' in window.Fingerprint2)
-				window.Fingerprint2.get((comps) => {
-					const { components, hash } = parseFingerprint2(comps);
-					const fp2Hash = hashWithTextEncoder(hash);
-					//if (DEBUG) console.log('components:', components);
-					if (DEBUG) console.log('fp2Hash:', fp2Hash);
-					fp2.set(fp2Hash);
-					if (!uid.notEmpty()) uid.update(fp2Hash);
-				});
+			Fingerprint2.get((comps) => {
+				const { hash } = parseFingerprint2(comps);
+				const fp2Hash = hashWithTextEncoder(hash);
+				if (DEBUG) console.log('fp2Hash:', fp2Hash);
+				fp2.set(fp2Hash);
+				if (!uid.notEmpty()) uid.update(fp2Hash);
+			});
 		};
 
-		if (window.requestIdleCallback) {
+		if (typeof window !== 'undefined' && window.requestIdleCallback) {
 			window.requestIdleCallback(() => delay(getFingerprint2, 500));
 		} else {
 			delay(getFingerprint2, 500);

@@ -16,7 +16,10 @@ const {
 	PRIVATE_VERCEL_TOKEN = null,
 	SHA = null
 } = process.env;
-process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = 0;
+// Only relax TLS for local mkcert/self-signed HTTPS — never for real deploys.
+if (/^https:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(PUBLIC_APP_URL || '')) {
+	process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+}
 
 test.describe.configure({ mode: 'serial' });
 
