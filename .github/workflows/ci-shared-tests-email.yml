@@ -4,7 +4,10 @@ name: Development test workflow
 on:
   push:
     branches: [develop]
-    
+
+  pull_request:
+    branches: [develop]
+
   workflow_dispatch:
 
 permissions:
@@ -23,6 +26,7 @@ jobs:
 
   email:
     needs: playwright
+    if: ${{ github.event_name == 'push' && needs.playwright.result == 'success' }}
     uses: 'Saturnych/actions-workflows/.github/workflows/email.yml@develop'
     with:
       name: 'magicbuttons tests'
@@ -31,6 +35,7 @@ jobs:
 
   tgbot:
     needs: playwright
+    if: ${{ github.event_name == 'push' && needs.playwright.result == 'success' }}
     uses: 'Saturnych/actions-workflows/.github/workflows/tgbotmessage.yml@develop'
     with:
       name: 'magicbuttons tests'
