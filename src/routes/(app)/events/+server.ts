@@ -89,7 +89,7 @@ export const POST: RequestHandler = (event) => {
 		);
 	} catch (e) {
 		console.error(e);
-		return returnJson({ error: true }, 500, e?.message || 'Server Error', false);
+		return returnJson({ error: true }, 500, 'Server Error', false);
 	}
 };
 

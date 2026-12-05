@@ -9,14 +9,16 @@ const SECURITY_HEADERS: Record<string, string> = {
 	'X-Frame-Options': 'DENY',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
 	'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-	'Cross-Origin-Opener-Policy': 'same-origin'
+	'Cross-Origin-Opener-Policy': 'same-origin',
+	// Vercel terminates TLS; HSTS still useful for browser pin on the apex domain
+	'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload'
 };
 
 export const addHeaders: Handle = async ({ event, resolve }) => {
 	const { url, cookies } = event;
 
 	// '/.well-known/appspecific/com.chrome.devtools.json'
-	if (url.pathname.includes('.well-known')) {
+	if (url.pathname.includes('chrome.devtools.json')) {
 		return error(404, { message: 'Not found' });
 	}
 

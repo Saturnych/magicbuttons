@@ -41,6 +41,6 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 		});
 	} catch (err) {
 		console.error('POST /api/fingerprint:', err);
-		return returnJson({ error: true }, 500, err?.message || 'Server Error', false);
+		return returnJson({ error: true }, 500, 'Server Error', false);
 	}
 };
