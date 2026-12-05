@@ -1,82 +1,58 @@
 import { browser } from '$app/env';
 import { parseJson } from '#lib/utils/index.js';
-import { useSharedStore, writableStore } from '#lib/utils/store.js';
+import { persistedStore, writableStore } from '#lib/utils/store.js';
 import { COOKIE_TTL_MINUTES, deleteCookie, getCookie, setCookie } from '#lib/utils/cookie.js';
 import type { BrowserTheme, VisitorInfo } from '#lib/types.js';
 
-const useAlertId = () =>
-	useSharedStore<object, string>('alertId', writableStore<string>, () =>
-		browser && localStorage ? localStorage.getItem('alertId') || '' : ''
-	);
+const lsGet = (key: string): string =>
+	browser && typeof localStorage !== 'undefined' ? localStorage.getItem(key) || '' : '';
 
-export const alertId = useAlertId();
-alertId.subscribe((value) => {
-	if (browser && localStorage) localStorage.setItem('alertId', !!value ? value : '');
-	return value;
-});
+const lsSet = (key: string, value: string): void => {
+	if (browser && typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+};
 
-const useBrowserTheme = () =>
-	useSharedStore<object, BrowserTheme>('browserTheme', writableStore<BrowserTheme>, () =>
-		browser && localStorage ? localStorage.getItem('browserTheme') || '' : ''
-	);
+const readTheme = (): BrowserTheme => {
+	const raw = lsGet('browserTheme');
+	return raw === 'light' || raw === 'dark' || raw === 'system' ? raw : null;
+};
 
-export const browserTheme = useBrowserTheme();
-browserTheme.subscribe((value) => {
-	if (browser) {
-		if (localStorage) localStorage.setItem('browserTheme', !!value ? value : '');
-		if (!!value) {
-			setCookie('browserTheme', value, COOKIE_TTL_MINUTES);
-		} else {
-			deleteCookie('browserTheme');
-		}
+export const alertId = persistedStore(
+	() => lsGet('alertId'),
+	(value) => lsSet('alertId', value || '')
+);
+
+export const browserTheme = persistedStore<BrowserTheme>(
+	() => readTheme(),
+	(value) => {
+		if (!browser) return;
+		lsSet('browserTheme', value || '');
+		if (value) setCookie('browserTheme', value, COOKIE_TTL_MINUTES);
+		else deleteCookie('browserTheme');
 	}
-	return value;
-});
+);
 
-const useUid = () =>
-	useSharedStore<object, string>('uid', writableStore<string>, () => {
+export const uid = persistedStore(
+	() => {
 		if (!browser) return '';
-		const fromLs = localStorage?.getItem('uid') || '';
-		if (fromLs) return fromLs;
-		return getCookie('uid') || '';
-	});
-
-export const uid = useUid();
-uid.subscribe((value) => {
-	if (!browser) return value;
-	if (localStorage) localStorage.setItem('uid', value || '');
-	if (value) {
-		setCookie('uid', value, COOKIE_TTL_MINUTES);
+		return lsGet('uid') || getCookie('uid') || '';
+	},
+	(value) => {
+		if (!browser) return;
+		lsSet('uid', value || '');
+		// Do not deleteCookie on empty — subscribe fires '' before fingerprint is ready
+		if (value) setCookie('uid', value, COOKIE_TTL_MINUTES);
 	}
-	// Do not deleteCookie on empty — subscribe fires '' before fingerprint is ready
-	return value;
-});
+);
 
-const useFp2 = () =>
-	useSharedStore<object, string>('fp2', writableStore<string>, () =>
-		browser && localStorage ? localStorage.getItem('fp2') || '' : ''
-	);
+export const fp2 = persistedStore(
+	() => lsGet('fp2'),
+	(value) => lsSet('fp2', value || '')
+);
 
-export const fp2 = useFp2();
-fp2.subscribe((value) => {
-	if (browser && localStorage) localStorage.setItem('fp2', !!value ? value : '');
-	return value;
-});
-
-const useLogs = () =>
-	useSharedStore<object, string[]>('logs', writableStore<string[]>, () =>
-		browser && localStorage ? parseJson(localStorage.getItem('logs') || '[]') : []
-	);
-
-export const logs = useLogs();
-logs.subscribe((value) => {
-	if (browser && localStorage)
-		localStorage.setItem(
-			'logs',
-			JSON.stringify(Array.isArray(value) && value?.length > 0 ? value : [])
-		);
-	return value;
-});
+export const logs = persistedStore<string[]>(
+	() => parseJson<string[]>(lsGet('logs') || '[]', []) ?? [],
+	(value) => lsSet('logs', JSON.stringify(Array.isArray(value) && value.length > 0 ? value : []))
+);
 
 /** Server-assigned visitor row (id / show-button flag), filled after /api/fingerprint. */
 export const visitor = writableStore<VisitorInfo>({

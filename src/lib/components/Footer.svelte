@@ -20,7 +20,7 @@
 	};
 
 	const setTheme = (theme?: BrowserTheme): void => {
-		if (theme === 'system') {
+		if (!theme || theme === 'system') {
 			browserTheme.clear();
 		} else {
 			browserTheme.update(theme);
@@ -49,7 +49,10 @@
 						'=>',
 						evt.newValue
 					);
-				if (evt.key === 'browserTheme' && !!evt.newValue) setTheme(evt.newValue);
+				if (evt.key === 'browserTheme' && evt.newValue) {
+					const next = evt.newValue as BrowserTheme;
+					setTheme(next);
+				}
 				else if ((!evt.key || evt.key === 'uid') && !evt.newValue) {
 					const cookie: string = getCookie('uid');
 					if (DEBUG) console.log('cookie.uid:', cookie);

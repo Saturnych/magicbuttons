@@ -7,7 +7,8 @@ export const returnJson = (
 	success: boolean = true
 ): Response => json({ data, message, status, success }, { status });
 
-export const delay = (cb, ms: number = 0) => setTimeout(() => cb(), ms);
+export const delay = (cb: () => void, ms: number = 0): ReturnType<typeof setTimeout> =>
+	setTimeout(() => cb(), ms);
 
 export const sleep = async (ms: number = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 

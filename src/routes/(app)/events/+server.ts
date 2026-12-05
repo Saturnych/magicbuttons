@@ -7,7 +7,7 @@ import { enforceRateLimit, SSE_RATE } from '#lib/utils/rate-limit.js';
 import ENV from '#lib/vars/private.js';
 const { DEBUG } = ENV;
 
-/** Long-lived SSE on Vercel Fluid Compute */
+/** Long-lived SSE on Vercel Fluid Compute (see README “SSE on Vercel”). */
 export const config = {
 	maxDuration: 300
 };

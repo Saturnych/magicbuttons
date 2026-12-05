@@ -10,6 +10,14 @@ import pkg from './package.json' with { type: 'json' };
 
 const isDev = process.env.NODE_ENV !== 'production';
 
+const connectSrc = [
+	'self',
+	'https://*.supabase.co',
+	'wss://*.supabase.co',
+	'https://api.iconify.design',
+	...(isDev ? (['ws:', 'wss:', 'http://localhost:*', 'https://localhost:*'] as const) : [])
+] as const;
+
 export default defineConfig({
 	plugins: [
 		sveltekit({
@@ -27,18 +35,12 @@ export default defineConfig({
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:'],
 					'font-src': ['self', 'data:'],
-					'connect-src': [
-						'self',
-						'https://*.supabase.co',
-						'wss://*.supabase.co',
-						'https://api.iconify.design',
-						...(isDev ? ['ws:', 'wss:', 'http://localhost:*', 'https://localhost:*'] : [])
-					],
+					'connect-src': [...connectSrc],
 					'frame-ancestors': ['none'],
 					'base-uri': ['self'],
 					'form-action': ['self']
 				}
-			},
+			}
 		}),
 		tailwindcss(),
 		mkcert(),

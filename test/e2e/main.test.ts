@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { config } from 'dotenv';
 import { isDivisible, isNumeric, sleep } from '../../src/lib/utils';
 import pkg from '../../package.json' with { type: 'json' };
@@ -21,30 +21,39 @@ if (/^https:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(PUBLIC_APP_URL || '')) {
 	process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 }
 
+type VercelDeployment = {
+	state?: string;
+	buildingAt?: number;
+	ready?: number;
+	meta?: { githubCommitSha?: string };
+};
+
 test.describe.configure({ mode: 'serial' });
 
 let page: Page;
-let link: string;
 
-const getDeployments = async (request): Promise<object[]> => {
+const getDeployments = async (request: APIRequestContext): Promise<VercelDeployment[] | null> => {
 	if (!PRIVATE_VERCEL_TEAM_ID) return null;
 	// https://vercel.com/docs/rest-api/reference/endpoints/deployments/list-deployments
+	const headers: Record<string, string> = {
+		'Content-Type': 'application/json',
+		Accept: 'application/json'
+	};
+	if (PRIVATE_VERCEL_TOKEN) {
+		headers.Authorization = `Bearer ${PRIVATE_VERCEL_TOKEN}`;
+	}
+
 	const response = await request.get(
 		`https://api.vercel.com/v6/deployments?teamId=${PRIVATE_VERCEL_TEAM_ID}`,
-		{
-			headers: {
-				Authorization: !!PRIVATE_VERCEL_TOKEN ? `Bearer ${PRIVATE_VERCEL_TOKEN}` : undefined,
-				'Content-Type': 'application/json',
-				Accept: 'application/json'
-			}
-		}
+		{ headers }
 	);
 	console.log('response.ok():', response.ok());
 	console.log('response.status():', response.status());
 	if (response.ok() && Number(response.status()) === 200) {
 		const result = await response.json();
-		return result?.deployments;
-	} else return null;
+		return (result?.deployments as VercelDeployment[]) ?? null;
+	}
+	return null;
 };
 
 test.beforeAll(async ({ browser, request }) => {
@@ -58,12 +67,12 @@ test.beforeAll(async ({ browser, request }) => {
 			done = true;
 		} else {
 			const deployments = await getDeployments(request);
-			if (deployments?.length > 0) {
-				const deployment: object = deployments[0];
+			if (deployments && deployments.length > 0) {
+				const deployment = deployments[0];
 				console.log('deployment.state:', deployment.state);
-				console.log('deployment.githubCommitSha:', deployment.meta.githubCommitSha);
+				console.log('deployment.githubCommitSha:', deployment.meta?.githubCommitSha);
 				const date: Date = new Date(new Date().toISOString());
-				const spentSec: number = isNumeric(deployment.buildingAt)
+				const spentSec: number | null = isNumeric(deployment.buildingAt)
 					? Math.round((date.getTime() - Number(deployment.buildingAt)) / 1000)
 					: null;
 				console.log(
@@ -75,7 +84,7 @@ test.beforeAll(async ({ browser, request }) => {
 					spentSec
 				);
 				if (
-					((SHA && SHA === deployment.meta.githubCommitSha) || DEBUG) &&
+					((SHA && SHA === deployment.meta?.githubCommitSha) || DEBUG) &&
 					deployment.state === 'READY'
 				) {
 					done = true;
@@ -99,7 +108,7 @@ test.afterAll(async () => {
 test('e2e page check', async () => {
 	test.slow();
 	await sleep(TIMEOUT);
-	await page.goto(PUBLIC_APP_URL, { waitUntil: 'domcontentloaded' });
+	await page.goto(PUBLIC_APP_URL || '/', { waitUntil: 'domcontentloaded' });
 	//console.log(page.workers());
 	const title = await page.title();
 	await expect(title).toBe(pkg.title);

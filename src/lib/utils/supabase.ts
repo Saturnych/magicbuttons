@@ -21,9 +21,9 @@ export const supabaseCreateClient = (schema: string = DB_SCHEMA) => {
 		throw new Error('Missing PRIVATE_SUPABASE_URL or PRIVATE_SUPABASE_KEY');
 	}
 
-	return createClient(PRIVATE_SUPABASE_URL, PRIVATE_SUPABASE_KEY, {
+return createClient(PRIVATE_SUPABASE_URL, PRIVATE_SUPABASE_KEY, {
 		db: { schema },
-		headers: { 'x-app-name': APP_NAME },
+		global: { headers: { 'x-app-name': APP_NAME } },
 		auth: {
 			autoRefreshToken: true,
 			persistSession: true,
@@ -32,7 +32,7 @@ export const supabaseCreateClient = (schema: string = DB_SCHEMA) => {
 	});
 };
 
-export const supabaseClient: SupabaseClient = supabaseCreateClient();
+export const supabaseClient: SupabaseClient = supabaseCreateClient() as SupabaseClient;
 
 const { PRIVATE_SUPABASE_URL, PRIVATE_SUPABASE_SERVICE_ROLE_KEY } = ENV;
 if (!PRIVATE_SUPABASE_URL || !PRIVATE_SUPABASE_SERVICE_ROLE_KEY) {

@@ -18,6 +18,18 @@
   - Playwright for end-to-end testing
   - GitHub Actions for automated test execution
 
+### SSE on Vercel
+
+Realtime push uses a custom SSE endpoint (`POST /events`) with Fluid Compute `maxDuration: 300`.
+
+**Known limits (accepted for this demo):**
+
+- Connections live in an **in-memory `Map` per isolate** — not shared across Vercel instances. A token emit only reaches clients on the same instance.
+- Rate limits are also **per-instance**.
+- Streams end at the function duration cap (~5 minutes); the client should reconnect.
+
+**Not using Supabase Realtime** for button events today. If multi-instance fan-out becomes required, replace the in-memory `clients` map with Realtime (or another shared pub/sub) and keep `/events` as a thin subscriber, or drop SSE entirely in favor of Realtime on the client.
+
 ### Development & CI/CD
 
 - **Vercel Hosting**: Automatic deployments from GitHub repository
