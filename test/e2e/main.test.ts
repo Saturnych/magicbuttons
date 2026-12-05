@@ -32,8 +32,13 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 
-const getDeployments = async (request: APIRequestContext): Promise<VercelDeployment[] | null> => {
-	if (!PRIVATE_VERCEL_TEAM_ID) return null;
+type DeploymentPoll =
+	| { status: 'list'; deployments: VercelDeployment[] }
+	| { status: 'retry' }
+	| { status: 'unavailable' };
+
+const getDeployments = async (request: APIRequestContext): Promise<DeploymentPoll> => {
+	if (!PRIVATE_VERCEL_TEAM_ID) return { status: 'unavailable' };
 	// https://vercel.com/docs/rest-api/reference/endpoints/deployments/list-deployments
 	const headers: Record<string, string> = {
 		'Content-Type': 'application/json',
@@ -47,16 +52,23 @@ const getDeployments = async (request: APIRequestContext): Promise<VercelDeploym
 		`https://api.vercel.com/v6/deployments?teamId=${PRIVATE_VERCEL_TEAM_ID}`,
 		{ headers }
 	);
+	const status = Number(response.status());
 	console.log('response.ok():', response.ok());
-	console.log('response.status():', response.status());
-	if (response.ok() && Number(response.status()) === 200) {
+	console.log('response.status():', status);
+	// Forbidden will not flip to 200 by polling. The page assertions still run.
+	if (status === 401 || status === 403) return { status: 'unavailable' };
+	if (response.ok() && status === 200) {
 		const result = await response.json();
-		return (result?.deployments as VercelDeployment[]) ?? null;
+		const deployments = (result?.deployments as VercelDeployment[]) ?? [];
+		return deployments.length > 0 ? { status: 'list', deployments } : { status: 'retry' };
 	}
-	return null;
+	return { status: 'retry' };
 };
 
 test.beforeAll(async ({ browser, request }) => {
+	// Leave room for the deploy poll. A missing list used to spin with no sleep
+	// and hit the 30s hook limit before the page check.
+	test.setTimeout(90_000);
 	console.log('SHA:', SHA);
 	console.log('PUBLIC_APP_URL:', PUBLIC_APP_URL);
 	await sleep(TIMEOUTLONG);
@@ -65,35 +77,43 @@ test.beforeAll(async ({ browser, request }) => {
 	while (!done) {
 		if (retried > MAXRETRIES) {
 			done = true;
+			break;
+		}
+		const poll = await getDeployments(request);
+		if (poll.status === 'unavailable') {
+			console.log('deployment API unavailable; continuing to page check');
+			done = true;
+			break;
+		}
+		if (poll.status === 'retry') {
+			retried++;
+			await sleep(TIMEOUT);
+			continue;
+		}
+		const deployment = poll.deployments[0];
+		console.log('deployment.state:', deployment.state);
+		console.log('deployment.githubCommitSha:', deployment.meta?.githubCommitSha);
+		const date: Date = new Date(new Date().toISOString());
+		const spentSec: number | null = isNumeric(deployment.buildingAt)
+			? Math.round((date.getTime() - Number(deployment.buildingAt)) / 1000)
+			: null;
+		console.log(
+			'deployment.buildingAt:',
+			deployment.buildingAt,
+			'deployment.ready:',
+			deployment.ready,
+			'spent:',
+			spentSec
+		);
+		if (
+			((SHA && SHA === deployment.meta?.githubCommitSha) || DEBUG) &&
+			deployment.state === 'READY'
+		) {
+			done = true;
 		} else {
-			const deployments = await getDeployments(request);
-			if (deployments && deployments.length > 0) {
-				const deployment = deployments[0];
-				console.log('deployment.state:', deployment.state);
-				console.log('deployment.githubCommitSha:', deployment.meta?.githubCommitSha);
-				const date: Date = new Date(new Date().toISOString());
-				const spentSec: number | null = isNumeric(deployment.buildingAt)
-					? Math.round((date.getTime() - Number(deployment.buildingAt)) / 1000)
-					: null;
-				console.log(
-					'deployment.buildingAt:',
-					deployment.buildingAt,
-					'deployment.ready:',
-					deployment.ready,
-					'spent:',
-					spentSec
-				);
-				if (
-					((SHA && SHA === deployment.meta?.githubCommitSha) || DEBUG) &&
-					deployment.state === 'READY'
-				) {
-					done = true;
-				} else {
-					retried++;
-					const timeout: number = deployment.state === 'QUEUED' ? TIMEOUTVERYLONG : TIMEOUTLONG;
-					await sleep(timeout);
-				}
-			}
+			retried++;
+			const timeout: number = deployment.state === 'QUEUED' ? TIMEOUTVERYLONG : TIMEOUTLONG;
+			await sleep(timeout);
 		}
 	}
 
@@ -128,7 +148,8 @@ test('e2e page check', async () => {
 	await expect(isNumeric(h3text)).toBeTruthy();
 	const divisible: boolean = isDivisible(Number(h2text), Number(h3text));
 	console.log('divisible:', divisible);
-	const button = page.locator('button');
+	// The footer theme toggle is always a <button>. The magic button is the only one in #buttons.
+	const button = page.locator('#buttons button');
 	if (divisible) {
 		await expect(button).toBeVisible();
 	} else {
