@@ -95,6 +95,8 @@ export const source = (from: string, options: SourceOptions = {}): Source => {
 					},
 					body: options.body ?? '',
 					cache: 'no-store',
+					// Send httpOnly `uid` cookie to /events
+					credentials: 'same-origin',
 					signal
 				});
 

@@ -2,7 +2,6 @@
 	import Icon from '@iconify/svelte';
 	import { browser } from '$app/env';
 	import { browserTheme, uid } from '#lib/stores.js';
-	import { getCookie } from '#lib/utils/cookie.js';
 	import type { BrowserTheme } from '#lib/types.js';
 	import { DEBUG } from '#lib/vars/public.js';
 
@@ -31,36 +30,37 @@
 	};
 
 	browserTheme.subscribe((value) => {
-		if (!!value) setTheme(value);
+		if (value) setTheme(value);
 	});
 
 	$effect(() => {
 		const theme: BrowserTheme = browserTheme.get();
-		setTheme(!!theme ? theme : 'system');
+		setTheme(theme ? theme : 'system');
 
-		window.addEventListener(
-			'storage',
-			(evt) => {
-				if (DEBUG && evt.key !== 'logs')
-					console.log(
-						`storage event key: '${evt.key}'`,
-						'values:',
-						evt.oldValue,
-						'=>',
-						evt.newValue
-					);
-				if (evt.key === 'browserTheme' && evt.newValue) {
-					const next = evt.newValue as BrowserTheme;
-					setTheme(next);
-				}
-				else if ((!evt.key || evt.key === 'uid') && !evt.newValue) {
-					const cookie: string = getCookie('uid');
-					if (DEBUG) console.log('cookie.uid:', cookie);
-					if (!!cookie) uid.update(cookie);
-				}
-			},
-			false
-		);
+		const onStorage = (evt: StorageEvent) => {
+			if (DEBUG && evt.key !== 'logs' && evt.key !== 'uid') {
+				console.log(
+					`storage event key: '${evt.key}'`,
+					'values:',
+					evt.oldValue,
+					'=>',
+					evt.newValue
+				);
+			}
+
+			if (evt.key === 'browserTheme') {
+				setTheme((evt.newValue as BrowserTheme) || 'system');
+				return;
+			}
+
+			// Cross-tab uid writes (clears / clear() handled in +layout)
+			if (evt.key === 'uid' && evt.newValue) {
+				uid.update(evt.newValue);
+			}
+		};
+
+		window.addEventListener('storage', onStorage);
+		return () => window.removeEventListener('storage', onStorage);
 	});
 </script>
 
@@ -69,16 +69,17 @@
 		<a href={repository} {title} target="_blank">
 			<Icon icon="mdi:github" class="text-3xl text-neutral-500 hover:text-neutral-400" />
 		</a>
-		<a
-			href="#"
+		<button
+			type="button"
 			onclick={() => browserTheme.update(darkMode ? 'light' : 'dark')}
 			title="Change Theme"
+			class="cursor-pointer border-0 bg-transparent p-0"
 		>
 			<Icon
 				icon={darkMode ? 'mdi:white-balance-sunny' : 'mdi:moon-and-stars'}
 				class="text-3xl text-neutral-500 hover:text-neutral-400"
 			/>
-		</a>
+		</button>
 	</div>
 </div>
 

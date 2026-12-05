@@ -27,7 +27,8 @@ export const POST: RequestHandler = async (event) => {
 
 		cookies.set('uid', fingerprint, {
 			path: '/',
-			httpOnly: false,
+			// httpOnly: JS must not read this cookie; client keeps a copy in localStorage for UX/SSE Bearer fallback
+			httpOnly: true,
 			secure: true,
 			sameSite: 'lax',
 			maxAge: COOKIE_MAX_AGE_SEC

@@ -17,10 +17,11 @@
 
 	let alertMessage = $state('');
 	let buttonLink = $state('');
-let fpId = $state(popEvent?.id ? String(popEvent.id) : '');
+	/** Filled from popEvent / visitor / SSE — do not seed from popEvent here (stale $state). */
+	let fpId = $state('');
 	let sseToken = $state('');
 	let sseMessage = $state('');
-let authToken = $state(uid.get() || '');
+	let authToken = $state(uid.get() || '');
 
 	type SseEvent = { id?: string | number; authToken?: string; name?: string };
 

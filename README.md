@@ -30,6 +30,12 @@ Realtime push uses a custom SSE endpoint (`POST /events`) with Fluid Compute `ma
 
 **Not using Supabase Realtime** for button events today. If multi-instance fan-out becomes required, replace the in-memory `clients` map with Realtime (or another shared pub/sub) and keep `/events` as a thin subscriber, or drop SSE entirely in favor of Realtime on the client.
 
+### Identity / security (demo tradeoffs)
+
+- Visitor identity is a **browser fingerprint**, not a login session. Anyone who learns the value can impersonate that visitor for button eligibility.
+- The server `uid` cookie is **`httpOnly` + `Secure` + `SameSite=Lax`**. SSE authenticates from that cookie first; `Authorization: Bearer` is a same-origin fallback.
+- The client still keeps a fingerprint copy in **localStorage** (UX + Bearer fallback). XSS can read that copy — treat this app as a demo, not a secrets store.
+
 ### Development & CI/CD
 
 - **Vercel Hosting**: Automatic deployments from GitHub repository

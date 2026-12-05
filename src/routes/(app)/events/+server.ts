@@ -12,8 +12,12 @@ export const config = {
 	maxDuration: 300
 };
 
-const getAuthToken = (request: Request): string =>
-	(request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+/** Prefer httpOnly `uid` cookie; Bearer is a same-origin fallback (e.g. before cookie lands). */
+const getAuthToken = (event: { request: Request; cookies: { get: (name: string) => string | undefined } }): string => {
+	const fromCookie = (event.cookies.get('uid') ?? '').trim();
+	if (isValidFingerprint(fromCookie)) return fromCookie;
+	return (event.request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+};
 
 const redact = (token: string): string =>
 	token.length <= 8 ? '********' : `${token.slice(0, 4)}…${token.slice(-4)}`;
@@ -34,7 +38,7 @@ export const POST: RequestHandler = (event) => {
 					}
 				};
 
-				const authToken = getAuthToken(event.request);
+				const authToken = getAuthToken(event);
 				const eventData: { id?: number; authToken: string; name: string } = {
 					authToken: '',
 					name: ''
@@ -79,7 +83,7 @@ export const POST: RequestHandler = (event) => {
 			{
 				ping: 4000,
 				stop() {
-					const authToken = getAuthToken(event.request);
+					const authToken = getAuthToken(event);
 					if (!authToken) return;
 					if (DEBUG) console.log(`SSE client ${redact(authToken)} disconnected.`);
 					clients.delete(authToken);

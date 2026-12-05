@@ -1,7 +1,7 @@
 import { browser } from '$app/env';
 import { parseJson } from '#lib/utils/index.js';
 import { persistedStore, writableStore } from '#lib/utils/store.js';
-import { COOKIE_TTL_MINUTES, deleteCookie, getCookie, setCookie } from '#lib/utils/cookie.js';
+import { COOKIE_TTL_MINUTES, deleteCookie, setCookie } from '#lib/utils/cookie.js';
 import type { BrowserTheme, VisitorInfo } from '#lib/types.js';
 
 const lsGet = (key: string): string =>
@@ -32,15 +32,11 @@ export const browserTheme = persistedStore<BrowserTheme>(
 );
 
 export const uid = persistedStore(
-	() => {
-		if (!browser) return '';
-		return lsGet('uid') || getCookie('uid') || '';
-	},
+	() => lsGet('uid'),
 	(value) => {
 		if (!browser) return;
 		lsSet('uid', value || '');
-		// Do not deleteCookie on empty — subscribe fires '' before fingerprint is ready
-		if (value) setCookie('uid', value, COOKIE_TTL_MINUTES);
+		// Server sets httpOnly `uid`; client must not mirror it into a readable cookie
 	}
 );
 
