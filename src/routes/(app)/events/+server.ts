@@ -3,6 +3,7 @@ import { clients } from '#lib/clients.js';
 import { produce } from '#lib/sse/index.js';
 import { isDivisible, returnJson } from '#lib/utils/index.js';
 import { getOrCreateFingerprint, isValidFingerprint } from '#lib/utils/fingerprints.js';
+import { enforceRateLimit, SSE_RATE } from '#lib/utils/rate-limit.js';
 import { EVENT_NAME } from '#lib/vars/public.js';
 import ENV from '#lib/vars/private.js';
 const { DEBUG, DEVISION_NUM = 10 } = ENV;
@@ -21,6 +22,9 @@ const redact = (token: string): string =>
 const getTime = () => Math.round(Date.now() / 1000);
 
 export const POST: RequestHandler = (event) => {
+	const limited = enforceRateLimit(event, 'sse', SSE_RATE);
+	if (limited) return limited;
+
 	try {
 		return produce(
 			async function start({ emit }) {

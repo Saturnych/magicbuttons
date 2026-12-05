@@ -2,12 +2,17 @@ import type { RequestHandler } from '@sveltejs/kit';
 import { getOrCreateFingerprint, isValidFingerprint } from '#lib/utils/fingerprints.js';
 import { isDivisible, returnJson } from '#lib/utils/index.js';
 import { COOKIE_MAX_AGE_SEC } from '#lib/utils/cookie.js';
+import { enforceRateLimit, FINGERPRINT_RATE } from '#lib/utils/rate-limit.js';
 import { EVENT_NAME } from '#lib/vars/public.js';
 import ENV from '#lib/vars/private.js';
 
 const { DEVISION_NUM = 10 } = ENV;
 
-export const POST: RequestHandler = async ({ request, cookies }) => {
+export const POST: RequestHandler = async (event) => {
+	const limited = enforceRateLimit(event, 'fingerprint', FINGERPRINT_RATE);
+	if (limited) return limited;
+
+	const { request, cookies } = event;
 	try {
 		const body = await request.json().catch(() => ({}));
 		const fingerprint =
