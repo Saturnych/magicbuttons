@@ -1,24 +1,23 @@
-import { isDivisible } from '#lib/utils/index.js';
-import { getOrCreateFingerprint, isValidFingerprint } from '#lib/utils/fingerprints.js';
-import { EVENT_NAME } from '#lib/vars/public.js';
+import {
+	getDivisionNum,
+	isValidFingerprint,
+	shouldShowButton
+} from '#lib/utils/fingerprints.js';
 import ENV from '#lib/vars/private.js';
-const { DEBUG, DEVISION_NUM = 10 } = ENV;
+const { DEBUG } = ENV;
 
 export const load = async ({ cookies }) => {
-	const devisionNum: number = Number(DEVISION_NUM);
+	const devisionNum = getDivisionNum();
 	const popEvent: Record<string, string> = { id: '', authToken: '', name: '' };
 	try {
 		const uid = cookies.get('uid') ?? '';
 		if (isValidFingerprint(uid)) {
-			// Persist on first visit with cookie — don't wait for SSE
-			const row = await getOrCreateFingerprint(uid);
-			if (DEBUG) console.log('page.server fingerprint:', { id: row?.id, n: row?.n });
-			if (row) {
-				popEvent.id = String(row.n);
+			const decision = await shouldShowButton(uid);
+			if (DEBUG) console.log('page.server fingerprint:', { id: decision?.row.id, n: decision?.row.n });
+			if (decision) {
+				popEvent.id = String(decision.row.n);
 				popEvent.authToken = uid;
-				if (isDivisible(row.n, devisionNum)) {
-					popEvent.name = EVENT_NAME;
-				}
+				popEvent.name = decision.name;
 			}
 		}
 	} catch (err) {

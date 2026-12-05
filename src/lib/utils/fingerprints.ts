@@ -1,10 +1,13 @@
 import { supabaseAdminClient } from '#lib/utils/supabase.js';
 import { isValidFingerprint } from '#lib/utils/fingerprint-id.js';
+import { buttonEventName, shouldShowButtonForOrdinal } from '#lib/utils/show-button.js';
+import { EVENT_NAME } from '#lib/vars/public.js';
 import ENV from '#lib/vars/private.js';
 
 export { isValidFingerprint } from '#lib/utils/fingerprint-id.js';
+export { shouldShowButtonForOrdinal } from '#lib/utils/show-button.js';
 
-const { DEBUG } = ENV;
+const { DEBUG, DEVISION_NUM = 10 } = ENV;
 
 export type FingerprintRow = {
 	/** DB primary key (BIGSERIAL — may have gaps). */
@@ -13,6 +16,19 @@ export type FingerprintRow = {
 	n: number;
 	uid: string;
 	fingerprint: string;
+};
+
+export type ButtonDecision = {
+	row: FingerprintRow;
+	show: boolean;
+	/** EVENT_NAME when show, else ''. */
+	name: string;
+};
+
+/** Every N-th visitor (by ordinal) sees the magic button. */
+export const getDivisionNum = (): number => {
+	const n = Number(DEVISION_NUM);
+	return Number.isFinite(n) && n !== 0 ? n : 10;
 };
 
 const fingerprintSelect = 'id, uid, fingerprint';
@@ -110,4 +126,18 @@ export const getOrCreateFingerprint = async (
 	}
 
 	return null;
+};
+
+/**
+ * Persist/lookup fingerprint and decide whether this visitor sees the magic button.
+ * Single source of truth for fingerprint API, SSE, and page load.
+ */
+export const shouldShowButton = async (
+	fingerprint: string
+): Promise<ButtonDecision | null> => {
+	const row = await getOrCreateFingerprint(fingerprint);
+	if (!row) return null;
+	const divisor = getDivisionNum();
+	const show = shouldShowButtonForOrdinal(row.n, divisor);
+	return { row, show, name: buttonEventName(row.n, divisor, EVENT_NAME) };
 };

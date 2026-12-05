@@ -1,12 +1,11 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { clients } from '#lib/clients.js';
 import { produce } from '#lib/sse/index.js';
-import { isDivisible, returnJson } from '#lib/utils/index.js';
-import { getOrCreateFingerprint, isValidFingerprint } from '#lib/utils/fingerprints.js';
+import { returnJson } from '#lib/utils/index.js';
+import { isValidFingerprint, shouldShowButton } from '#lib/utils/fingerprints.js';
 import { enforceRateLimit, SSE_RATE } from '#lib/utils/rate-limit.js';
-import { EVENT_NAME } from '#lib/vars/public.js';
 import ENV from '#lib/vars/private.js';
-const { DEBUG, DEVISION_NUM = 10 } = ENV;
+const { DEBUG } = ENV;
 
 /** Long-lived SSE on Vercel Fluid Compute */
 export const config = {
@@ -35,7 +34,6 @@ export const POST: RequestHandler = (event) => {
 					}
 				};
 
-				const devisionNum: number = Number(DEVISION_NUM);
 				const authToken = getAuthToken(event.request);
 				const eventData: { id?: number; authToken: string; name: string } = {
 					authToken: '',
@@ -49,19 +47,17 @@ export const POST: RequestHandler = (event) => {
 					};
 				}
 
-				const row = await getOrCreateFingerprint(authToken);
-				if (!row) {
+				const decision = await shouldShowButton(authToken);
+				if (!decision) {
 					emit('log', `${getTime()}: fingerprint upsert failed for ${redact(authToken)}`);
 					return function stop() {
 						console.error('fingerprint error:');
 					};
 				}
 
-				eventData.id = row.n;
+				eventData.id = decision.row.n;
 				eventData.authToken = authToken;
-				if (isDivisible(row.n, devisionNum)) {
-					eventData.name = EVENT_NAME;
-				}
+				eventData.name = decision.name;
 
 				if (DEBUG) console.log('SSE eventData:', { ...eventData, authToken: redact(authToken) });
 				emitAction('event', JSON.stringify(eventData));
